@@ -72,9 +72,12 @@ vulnerability to new and emerging threats.
 │   ├── data_loader.py          ← Loads real or synthetic dataset
 │   ├── federated_learning.py   ← BankModel, FederatedServer, FedAvg
 │   └── main.py                 ← Run Research Task 1
-└── research_task_2/
-    ├── blockchain.py           ← Block, Blockchain, Peer, ModelUpdateRecord
-    └── main.py                 ← Run Research Task 2
+├── research_task_2/
+│   ├── blockchain.py           ← Block, Blockchain, Peer, ModelUpdateRecord
+│   └── main.py                 ← Run Research Task 2
+└── research_task_3/
+    ├── digital_twin.py         ← CardholderTwin, DigitalTwinLayer, make_decision
+    └── main.py                 ← Run Research Task 3
 ```
 
 ---
@@ -123,6 +126,23 @@ python research_task_2/main.py
 5. Deliberately corrupts a block and re-validates — demonstrating that
    cryptographic hashing catches the modification.
 
+### 5. Run Research Task 3 — Digital Twin Layer
+
+```bash
+python research_task_3/main.py
+```
+
+**What it does:**
+
+1. Registers three **CardholderTwin** profiles, each capturing typical
+   spending amounts, geolocation home region, and active-hours window.
+2. Evaluates a set of **normal transactions** — all produce *Approved*.
+3. Evaluates **suspicious transactions** (overseas use, unusual amounts,
+   off-hours activity) — results in *Flagged* or *Blocked*.
+4. Runs **what-if adversarial scenarios** (card cloning, overseas card use,
+   sudden high-value purchase) without modifying any live state.
+5. Prints risk scores and analyst decision cues for every transaction.
+
 ---
 
 ## Research Task 1 — Experiment Details
@@ -143,6 +163,18 @@ python research_task_2/main.py
 | Endorsement | Minimum 2 of 4 peers must sign each block |
 | Tamper detection | Re-hash on validation reveals any modification |
 | Stored data | bank_id, round_number, coef_hash, metrics, timestamp |
+
+## Research Task 3 — Digital Twin Details
+
+| Feature | Implementation |
+|---------|---------------|
+| Behavioral Modeling | CardholderTwin stores avg/std amount, home lat/lon, typical radius, active hours |
+| Geo scoring | Haversine great-circle distance vs cardholder's typical radius |
+| Amount scoring | Sigmoid function of z-score deviation from baseline amount |
+| Time scoring | Binary penalty when transaction falls outside typical active hours |
+| Risk combination | Weighted sum: 40 % amount + 40 % geo + 20 % time |
+| Decision cues | Approved (< 0.40) / Flagged (0.40–0.75) / Blocked (≥ 0.75) |
+| What-if simulation | run_what_if_scenarios() — adversarial testing without live state changes |
 
 ---
 
