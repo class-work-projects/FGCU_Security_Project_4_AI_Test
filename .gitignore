@@ -17,4 +17,4 @@ build/
 .pytest_cache/
 
 # Dataset (large file – download separately per data/README.md)
-data/creditcard.csv
+data/
