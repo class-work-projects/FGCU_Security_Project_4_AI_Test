@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 *.pyo
 
+
 # Virtual environments
 .venv/
 venv/
@@ -15,6 +16,9 @@ build/
 
 # Pytest cache
 .pytest_cache/
+
+# Mac OS metadata files
+.DS_Store
 
 # Dataset (large file – download separately per data/README.md)
 data/
