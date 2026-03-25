@@ -97,6 +97,21 @@ Download `creditcard.csv` from
 in the `data/` folder.  If the file is absent, the scripts automatically
 generate a synthetic dataset with the same structure.
 
+### 2b. (Optional) Configure startup remote peers
+
+Create or edit `remote_peers.json` in the project root:
+
+```json
+{
+  "startup_nodes": [
+    "http://localhost:6000"
+  ]
+}
+```
+
+When `app.py` starts, it auto-connects to these nodes and asks each connected
+node for known peers (`GET /peers`) to auto-discover additional online nodes.
+
 ### 3. Run Research Task 1 — Federated Learning
 
 ```bash

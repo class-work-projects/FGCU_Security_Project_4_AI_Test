@@ -1,0 +1,5 @@
+{
+  "startup_nodes": [
+    "http://localhost:6000"
+  ]
+}
