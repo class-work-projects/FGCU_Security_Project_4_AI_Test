@@ -2,13 +2,7 @@
 main.py  –  Research Task 2
 -----------------------------
 Blockchain Simulation for Federated Learning Model Updates
-
-Follows the requirements described in the PowerPoint (Slide 10):
-
-  1. Build a basic working blockchain network to store ML model-update records.
-  2. Simulate Hyperledger Fabric concepts: permissioned peers, endorsement
-     policies, and cryptographic hashing.
-  3. Demonstrate tamper detection using cryptographic hashing.
+with Role-Based Access Control (RBAC) Demo
 
 Usage:
     python research_task_2/main.py
@@ -26,6 +20,49 @@ from research_task_2.blockchain import (
     hash_model_coef,
 )
 
+# ==============================
+# RBAC (Role-Based Access Control)
+# Added by: Daniel Waterman
+# ==============================
+
+class Role:
+    ADMIN = "admin"
+    BANK = "bank"
+    VALIDATOR = "validator"
+    OBSERVER = "observer"
+
+
+class RBACPeer:
+    """Separate peer class for RBAC demo"""
+    def __init__(self, peer_id, role):
+        self.peer_id = peer_id
+        self.role = role
+
+
+def can_submit_model(peer: RBACPeer) -> bool:
+    return peer.role == Role.BANK
+
+
+def can_validate(peer: RBACPeer) -> bool:
+    return peer.role in [Role.ADMIN, Role.VALIDATOR]
+
+
+def submit_model_update(peer: RBACPeer, update: str):
+    if not can_submit_model(peer):
+        raise PermissionError(f"Peer {peer.peer_id} is not authorized to submit updates")
+    print(f" Model update by {peer.peer_id} accepted: {update}")
+
+
+def validate_block(peers: list[RBACPeer]):
+    validators = [p for p in peers if can_validate(p)]
+    if len(validators) < 2:
+        raise Exception(" Not enough authorized validators to approve block")
+    print(f" Block validated by {len(validators)} authorized validators")
+
+
+# -----------------------------
+# Existing blockchain simulation
+# -----------------------------
 
 def print_section(title: str) -> None:
     print("\n" + "=" * 60)
@@ -56,7 +93,7 @@ def main() -> None:
     # ------------------------------------------------------------------
     print_section("Step 2 – Simulate ML Model Update Submissions")
 
-    # Dummy coefficient arrays (in a real system these come from Research Task 1)
+    # Dummy coefficient arrays (from Research Task 1)
     dummy_updates = [
         {
             "bank_id": "Bank A",
@@ -138,3 +175,34 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# ==============================
+# RBAC Demo
+# ==============================
+print("\n" + "="*60)
+print("RBAC Demo – Authorized vs Unauthorized Model Updates")
+print("="*60)
+
+bank_peer = RBACPeer("BankA", Role.BANK)
+bad_peer = RBACPeer("HackerNode", Role.OBSERVER)
+validator1 = RBACPeer("Validator1", Role.VALIDATOR)
+validator2 = RBACPeer("Admin1", Role.ADMIN)
+
+# Valid submission
+submit_model_update(bank_peer, "model_weights_v1")
+
+# Invalid submission → should raise PermissionError
+try:
+    submit_model_update(bad_peer, "malicious_weights")
+except PermissionError as e:
+    print(f" Access denied: {e}")
+
+# Valid block validation
+validate_block([bank_peer, validator1, validator2])
+
+# Invalid block validation → not enough validators
+try:
+    validate_block([bank_peer, bad_peer])
+except Exception as e:
+    print(f" Validation failed: {e}")
