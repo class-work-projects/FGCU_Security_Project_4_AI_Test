@@ -25,6 +25,15 @@ import urllib.parse
 import urllib.request
 from datetime import datetime
 from typing import Any
+import pickle
+import threading
+
+# Optional Flask API for runtime model management (runs in background thread)
+try:
+    from flask import Flask, jsonify, request
+    _HAS_FLASK = True
+except Exception:
+    _HAS_FLASK = False
 
 # ── Third-party ───────────────────────────────────────────────────────────────
 try:
@@ -560,6 +569,16 @@ class _AppState:
         )
         self._load_startup_remote_peers()
 
+        # Model versioning: directory to store saved model files and active model name
+        self.models_dir = os.path.join(os.path.dirname(__file__), "models")
+        if os.path.exists(self.models_dir) and not os.path.isdir(self.models_dir):
+            # Handle accidental existing file named 'models'
+            backup_path = self.models_dir + ".bak"
+            print(f"  [models] warning: '{self.models_dir}' exists as file; moving to '{backup_path}'")
+            os.replace(self.models_dir, backup_path)
+        os.makedirs(self.models_dir, exist_ok=True)
+        self.active_model_name: "str | None" = None
+
         # Default cardholder digital twins
         self.twins: dict[str, CardholderTwin] = {
             "CH-001": CardholderTwin(
@@ -582,6 +601,96 @@ class _AppState:
     def ensure_data(self) -> None:
         if self.df is None:
             self.df = _load_dataset()
+
+    def require_trained(self) -> bool:
+        if not self.trained:
+            print("\n  [!] No trained model available.  Run option 1 (Re-train) first.")
+            return False
+        return True
+
+    def _load_startup_remote_peers(self) -> None:
+        urls = _load_startup_remote_urls()
+        if not urls:
+            return
+
+        print(f"  [Peers] Loading {len(urls)} startup remote peer(s) from {_REMOTE_PEERS_PATH} …")
+        connected = 0
+        for url in urls:
+            try:
+                ok, msg = _connect_remote_peer(self, url, discover=True, verbose=False)
+                if ok:
+                    connected += 1
+                else:
+                    print(f"  [Peers] {msg}")
+            except Exception as exc:
+                print(f"  [Peers] Could not connect to {url}: {exc}")
+        print(f"  [Peers] Startup connection complete: {connected} connected.")
+
+
+# -- Model versioning helpers -------------------------------------------------
+def _list_models_in_dir(models_dir: str) -> list[str]:
+    try:
+        return sorted([f for f in os.listdir(models_dir) if f.endswith(".pkl")])
+    except Exception:
+        return []
+
+
+def _load_model_file(path: str):
+    with open(path, "rb") as fh:
+        return pickle.load(fh)
+
+
+def _apply_model_to_runtime(state: _AppState, model_obj, model_name: str) -> None:
+    # Expect a BankModel instance — apply its scaler and weights to Bank A slot
+    if not isinstance(model_obj, BankModel):
+        raise TypeError("Model file does not contain a BankModel instance.")
+    state.banks[0].scaler = model_obj.scaler
+    state.banks[0].model = model_obj.model
+    state.banks[0].coef_ = model_obj.coef_
+    state.banks[0].intercept_ = model_obj.intercept_
+    state.banks[0]._scaler_fitted = True
+    state.trained = True
+    state.active_model_name = model_name
+
+
+# Global pointer set in main() so Flask routes can access runtime state
+_APP_STATE_GLOBAL: "_AppState | None" = None
+
+
+if _HAS_FLASK:
+    flask_app = Flask(__name__)
+
+    @flask_app.route("/models", methods=["GET"])
+    def api_list_models():
+        state = _APP_STATE_GLOBAL
+        if state is None:
+            return jsonify({"error": "app state not initialized"}), 500
+        files = _list_models_in_dir(state.models_dir)
+        return jsonify({"models": files, "active": state.active_model_name})
+
+    @flask_app.route("/models/switch", methods=["POST"])
+    def api_switch_model():
+        state = _APP_STATE_GLOBAL
+        if state is None:
+            return jsonify({"error": "app state not initialized"}), 500
+        try:
+            payload = request.get_json(force=True)
+        except Exception:
+            return jsonify({"error": "invalid JSON payload"}), 400
+        if not payload or "model" not in payload:
+            return jsonify({"error": "missing 'model' field"}), 400
+        name = str(payload["model"]).strip()
+        if not name:
+            return jsonify({"error": "empty model name"}), 400
+        model_path = os.path.join(state.models_dir, name)
+        if not os.path.exists(model_path):
+            return jsonify({"error": "model not found"}), 404
+        try:
+            obj = _load_model_file(model_path)
+            _apply_model_to_runtime(state, obj, name)
+            return jsonify({"ok": True, "active": name})
+        except Exception as exc:
+            return jsonify({"error": str(exc)}), 500
 
     def require_trained(self) -> bool:
         if not self.trained:
@@ -665,6 +774,15 @@ def _retrain(state: _AppState) -> None:
         print(f"    Accuracy : {gm['accuracy']}")
         print(f"    F1 Score : {gm['f1_score']}")
         print(f"    Recall   : {gm['recall']}")
+        # Save global model artifact to models directory for versioning
+        try:
+            fname = f"global_round{state.server.round}_{int(time.time())}.pkl"
+            path = os.path.join(state.models_dir, fname)
+            with open(path, "wb") as fh:
+                pickle.dump(proxy, fh)
+            print(f"\n  ✓ Saved global model to models/{fname}")
+        except Exception:
+            print("\n  [!] Could not save global model artifact.")
     except Exception as exc:
         print(f"\n  Global model evaluation error: {exc}")
 
@@ -833,6 +951,19 @@ def _download_latest(state: _AppState) -> None:
 
     print("  ✓ Weights applied to all local models.")
     print("  [i] Run option 1 (Re-train) to fit scalers for live ML predictions.")
+
+    # Save the downloaded model to models/ for versioning and later switching
+    try:
+        proxy_saved = BankModel("DownloadedFromChain")
+        proxy_saved.scaler = state.banks[0].scaler
+        proxy_saved.apply_weights(coef, intercept)
+        fname = f"download_block{target.index}_{int(time.time())}.pkl"
+        path = os.path.join(state.models_dir, fname)
+        with open(path, "wb") as fh:
+            pickle.dump(proxy_saved, fh)
+        print(f"  ✓ Saved downloaded model to models/{fname}")
+    except Exception:
+        print("  [!] Could not save downloaded model artifact.")
 
     metrics = d.get("metrics", {})
     if metrics:
@@ -1351,6 +1482,19 @@ _ACTIONS = {
 
 def main() -> None:
     state = _AppState()
+    # Expose state to Flask endpoints (if enabled) and start API thread
+    global _APP_STATE_GLOBAL
+    _APP_STATE_GLOBAL = state
+    if _HAS_FLASK:
+        def _run_flask():
+            try:
+                flask_app.run(host="127.0.0.1", port=5000, debug=False, use_reloader=False)
+            except Exception as exc:
+                print(f"  [Flask] server failed: {exc}")
+
+        t = threading.Thread(target=_run_flask, daemon=True)
+        t.start()
+        print("  [API] Flask model-management API running on http://127.0.0.1:5000")
 
     while True:
         trained_str = (
