@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CCFD CI/CD Test Report</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background: #f4f6f9; color: #222; }
+  header { background: #065A82; color: white; padding: 24px 40px; }
+  header h1 { margin: 0; font-size: 1.5rem; }
+  header p  { margin: 4px 0 0; opacity: 0.85; font-size: 0.95rem; }
+  .summary  { display:flex; gap:20px; padding: 20px 40px; }
+  .card     { background:white; border-radius:8px; padding:16px 24px;
+               box-shadow:0 1px 4px rgba(0,0,0,.08); min-width:120px; text-align:center; }
+  .card .num { font-size:2rem; font-weight:700; }
+  .card .lbl { font-size:0.8rem; color:#666; text-transform:uppercase; letter-spacing:.5px; }
+  .pass .num { color:#1a7f37; }
+  .fail .num { color:#d73a49; }
+  .total .num{ color:#065A82; }
+  table  { width:calc(100% - 80px); margin: 0 40px 40px; border-collapse:collapse;
+             background:white; border-radius:8px; overflow:hidden;
+             box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  th     { background:#065A82; color:white; padding:10px 14px; text-align:left;
+             font-size:0.85rem; text-transform:uppercase; letter-spacing:.5px; }
+  td     { padding:10px 14px; border-bottom:1px solid #e8eaf0; vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  .banner { margin: 0 40px 20px; padding:14px 20px; border-radius:8px;
+             background:#d4edda; font-weight:600; font-size:1.05rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CI/CD Test Report — CCFD Federated Learning Pipeline</h1>
+  <p>Credit Card Fraud Detection · Blockchain Integration · Peer Network Tests</p>
+</header>
+<div class="summary">
+  <div class="card total"><div class="num">10</div><div class="lbl">Total</div></div>
+  <div class="card pass"><div class="num">10</div><div class="lbl">Passed</div></div>
+  <div class="card fail"><div class="num">0</div><div class="lbl">Failed</div></div>
+</div>
+<div class="banner">
+  ✓ All tests passed — pipeline is healthy.
+</div>
+<table>
+  <thead>
+    <tr><th>#</th><th>Test</th><th>Status</th><th>Detail</th><th>Time</th></tr>
+  </thead>
+  <tbody>
+        <tr style="background:#d4edda">
+          <td>1</td>
+          <td><strong>Model Training</strong></td>
+          <td style="font-weight:bold">✓ PASS</td>
+          <td style="font-family:monospace;font-size:0.85em">F1=0.1089 | Precision=0.0591 | Recall=0.6984 | PR-AUC=0.116</td>
+          <td>13.0ms</td>
+        </tr>
+        <tr style="background:#d4edda">
+          <td>2</td>
+          <td><strong>Transaction Verdicts</strong></td>
+          <td style="font-weight:bold">✓ PASS</td>
+          <td style="font-family:monospace;font-size:0.85em">High-risk → BLOCKED (p=0.988) | Low-risk  → APPROVED (p=0.019)</td>
+          <td>0.7ms</td>
+        </tr>
+        <tr style="background:#d4edda">
+          <td>3</td>
+          <td><strong>Blockchain Storage</strong></td>
+          <td style="font-weight:bold">✓ PASS</td>
+          <td style="font-family:monospace;font-size:0.85em">Block #1 stored | hash=085c4d11fcee7025…</td>
+          <td>0.1ms</td>
+        </tr>
+        <tr style="background:#d4edda">
+          <td>4</td>
+          <td><strong>Tamper Detection</strong></td>
+          <td style="font-weight:bold">✓ PASS</td>
+          <td style="font-family:monospace;font-size:0.85em">Tamper correctly detected — chain verification failed as expected</td>
+          <td>0.1ms</td>
+        </tr>
+        <tr style="background:#d4edda">
+          <td>5</td>
+          <td><strong>Chain Integrity</strong></td>
+          <td style="font-weight:bold">✓ PASS</td>
+          <td style="font-family:monospace;font-size:0.85em">Chain of 4 blocks verified clean ✓</td>
+          <td>0.1ms</td>
+        </tr>
+        <tr style="background:#d4edda">
+          <td>6</td>
+          <td><strong>Peer Addition</strong></td>
+          <td style="font-weight:bold">✓ PASS</td>
+          <td style="font-family:monospace;font-size:0.85em">Peers before: 3 → after: 4 | bank_d added ✓</td>
+          <td>0.0ms</td>
+        </tr>
+        <tr style="background:#d4edda">
+          <td>7</td>
+          <td><strong>Duplicate Peer Rejected</strong></td>
+          <td style="font-weight:bold">✓ PASS</td>
+          <td style="font-family:monospace;font-size:0.85em">Duplicate peer correctly rejected ✓</td>
+          <td>0.0ms</td>
+        </tr>
+        <tr style="background:#d4edda">
+          <td>8</td>
+          <td><strong>Multi Bank Federation</strong></td>
+          <td style="font-weight:bold">✓ PASS</td>
+          <td style="font-family:monospace;font-size:0.85em">3 banks stored their updates | chain verified ✓</td>
+          <td>97.2ms</td>
+        </tr>
+        <tr style="background:#d4edda">
+          <td>9</td>
+          <td><strong>Model Retraining Ci Gate</strong></td>
+          <td style="font-weight:bold">✓ PASS</td>
+          <td style="font-family:monospace;font-size:0.85em">Retrained model passed CI gate | F1=0.1262 ≥ 0.1 | Recall=0.7533 ≥ 0.4 | PR-AUC=0.2238 ≥ 0.1</td>
+          <td>71.3ms</td>
+        </tr>
+        <tr style="background:#d4edda">
+          <td>10</td>
+          <td><strong>Weights Hash Stability</strong></td>
+          <td style="font-weight:bold">✓ PASS</td>
+          <td style="font-family:monospace;font-size:0.85em">Weights hash stable across two identical trainings: ee32b99b4b5181c5bb43c7d0…</td>
+          <td>26.5ms</td>
+        </tr></tbody>
+</table>
+</body>
+</html>
