@@ -1486,15 +1486,16 @@ def main() -> None:
     global _APP_STATE_GLOBAL
     _APP_STATE_GLOBAL = state
     if _HAS_FLASK:
+        port = int(os.environ.get("PORT", 5000))
         def _run_flask():
             try:
-                flask_app.run(host="127.0.0.1", port=5000, debug=False, use_reloader=False)
+                flask_app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False)
             except Exception as exc:
                 print(f"  [Flask] server failed: {exc}")
 
         t = threading.Thread(target=_run_flask, daemon=True)
         t.start()
-        print("  [API] Flask model-management API running on http://127.0.0.1:5000")
+        print(f"  [API] Flask model-management API running on http://127.0.0.1:{port}")
 
     while True:
         trained_str = (
