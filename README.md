@@ -214,12 +214,3 @@ stored data extremely hard to change.
 A virtual replica of a real-world object, system, or process that updates in
 real time using data from sensors or data streams.  Used here to model
 cardholder spending behaviour for fraud simulation and testing.
-
----
-
-## License
-
-This project is released into the public domain under The Unlicense.
-
-License file:
-https://github.com/class-work-projects/FGCU_Security_Project_4_AI_Test/blob/main/LICENSE
