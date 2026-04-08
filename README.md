@@ -7,6 +7,8 @@ This project implements the system described in the course PowerPoint
 learning**, **blockchain**, and **digital twin** concepts can be combined to
 detect credit-card fraud while preserving each institution's data privacy.
 
+#### Code: [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/class-work-projects/FGCU_Security_Project_4_AI_Test/badge)](https://securityscorecards.dev/viewer/?uri=github.com/class-work-projects/FGCU_Security_Project_4_AI_Test) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/12380/badge?cb=20260323-01)](https://www.bestpractices.dev/projects/12380)
+
 ---
 
 ## Overview
