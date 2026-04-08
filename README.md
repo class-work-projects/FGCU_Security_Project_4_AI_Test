@@ -218,4 +218,8 @@ cardholder spending behaviour for fraud simulation and testing.
 ---
 
 ## License
+
 This project is released into the public domain under The Unlicense.
+
+License file:
+https://github.com/class-work-projects/FGCU_Security_Project_4_AI_Test/blob/main/LICENSE
